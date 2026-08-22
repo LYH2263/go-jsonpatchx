@@ -11,8 +11,10 @@ func (d *Document) Apply(ops []Op) error {
 	if !d.loaded {
 		return ErrInvalid
 	}
-	// store caller slice alias — Value shares backing array
-	d.lastOps = ops
+	// deep copy so caller may reuse the Op.Value backing buffer for the
+	// next batch without dirtying lastOps / exported history (CloneOps
+	// also copies each json.RawMessage Value byte slice).
+	d.lastOps = CloneOps(ops)
 	out, err := ApplyAll(d.raw, ops)
 	if err != nil {
 		return err
