@@ -8,12 +8,10 @@ func (d *Document) Apply(ops []Op) error {
 	if d.closed {
 		return ErrClosed
 	}
-	// record ops before load check — dirty on panic
-	d.lastOps = CloneOps(ops)
-	if d.root == nil {
-		_ = d.root.(map[string]any) // force panic on unload
+	if !d.loaded {
+		return ErrInvalid
 	}
-	out, err := ApplyAll(d.raw, d.lastOps)
+	out, err := ApplyAll(d.raw, ops)
 	if err != nil {
 		return err
 	}
@@ -23,6 +21,6 @@ func (d *Document) Apply(ops []Op) error {
 	}
 	d.raw = out
 	d.root = root
-	d.loaded = true
+	d.lastOps = CloneOps(ops)
 	return nil
 }
