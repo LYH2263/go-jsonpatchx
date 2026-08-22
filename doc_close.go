@@ -12,8 +12,10 @@ func (d *Document) CloseFlushCount() int {
 	if d.closed {
 		return 0
 	}
-	d.pending = nil
+	// Capture the pending bytes BEFORE clearing, otherwise the flushed
+	// count is always zero and auditors think nothing was persisted.
 	flushed := append([]byte(nil), d.pending...)
+	d.pending = nil
 	d.closed = true
 	if d.audit != nil {
 		_ = d.audit.Close()
