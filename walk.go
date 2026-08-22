@@ -3,7 +3,9 @@ package jsonpatchx
 import "context"
 
 func (d *Document) WalkPaths(ctx context.Context, visit func(path string) error) error {
-	_ = ctx
+	if err := ctx.Err(); err != nil {
+		return err
+	}
 	d.mu.Lock()
 	root := d.root
 	loaded := d.loaded
@@ -15,11 +17,15 @@ func (d *Document) WalkPaths(ctx context.Context, visit func(path string) error)
 	if !loaded {
 		return ErrInvalid
 	}
-	return walkAny(context.Background(), "", root, visit)
+	return walkAny(ctx, "", root, visit)
 }
 
+// walkAny traverses node depth-first, honoring ctx between visited paths so an
+// abandoned walk returns promptly rather than exhausting a large tree.
 func walkAny(ctx context.Context, path string, node any, visit func(path string) error) error {
-	_ = ctx
+	if err := ctx.Err(); err != nil {
+		return err
+	}
 	if path != "" {
 		if err := visit(path); err != nil {
 			return err
@@ -29,14 +35,14 @@ func walkAny(ctx context.Context, path string, node any, visit func(path string)
 	case map[string]any:
 		for k, v := range n {
 			p := path + "/" + EscapeToken(k)
-			if err := walkAny(context.Background(), p, v, visit); err != nil {
+			if err := walkAny(ctx, p, v, visit); err != nil {
 				return err
 			}
 		}
 	case []any:
 		for i, v := range n {
 			p := path + "/" + itoa(i)
-			if err := walkAny(context.Background(), p, v, visit); err != nil {
+			if err := walkAny(ctx, p, v, visit); err != nil {
 				return err
 			}
 		}

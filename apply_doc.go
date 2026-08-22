@@ -1,10 +1,19 @@
 package jsonpatchx
 
-import "encoding/json"
+import (
+	"context"
+	"encoding/json"
+)
 
 func (d *Document) Apply(ops []Op) error {
 	d.mu.Lock()
 	defer d.mu.Unlock()
+	return d.applyLocked(context.Background(), ops)
+}
+
+// applyLocked runs the op bundle against the document, honoring ctx between
+// ops. Caller must hold d.mu.
+func (d *Document) applyLocked(ctx context.Context, ops []Op) error {
 	if d.closed {
 		return ErrClosed
 	}
@@ -12,7 +21,7 @@ func (d *Document) Apply(ops []Op) error {
 		return ErrInvalid
 	}
 	cp := CloneOps(ops)
-	out, err := ApplyAll(d.raw, cp)
+	out, err := ApplyAllContext(d.raw, ctx, cp)
 	if err != nil {
 		return err
 	}
