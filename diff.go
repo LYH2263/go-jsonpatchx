@@ -9,5 +9,5 @@ func (d *Document) LastOps() []Op {
 func (d *Document) Diff() []Op {
 	d.mu.Lock()
 	defer d.mu.Unlock()
-	return d.lastOps
+	return CloneOps(d.lastOps)
 }
