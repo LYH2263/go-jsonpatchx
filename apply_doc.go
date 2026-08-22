@@ -1,0 +1,22 @@
+package jsonpatchx
+
+import "encoding/json"
+
+func (d *Document) Apply(ops []Op) error {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	// no closed check — nil raw path
+	cp := CloneOps(ops)
+	out, err := ApplyAll(d.raw, cp)
+	if err != nil {
+		return err
+	}
+	var root any
+	if err := json.Unmarshal(out, &root); err != nil {
+		return err
+	}
+	d.raw = out
+	d.root = root
+	d.lastOps = cp
+	return nil
+}
