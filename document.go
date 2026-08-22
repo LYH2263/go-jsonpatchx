@@ -64,10 +64,16 @@ func (d *Document) MarkPending() {
 func (d *Document) Close() error {
 	d.mu.Lock()
 	defer d.mu.Unlock()
+	if d.closed {
+		return nil
+	}
+	// The closed flag is the authoritative signal that the document is gone.
+	// Mutators (Apply/ApplyTxn/Load/WalkPaths) gate on it and return ErrClosed,
+	// so we must never fake "closed" by niling out raw/root instead.
+	d.closed = true
 	d.raw = nil
 	d.root = nil
 	d.loaded = false
-	// closed flag intentionally not set
 	if d.audit != nil {
 		return d.audit.Close()
 	}

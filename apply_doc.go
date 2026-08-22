@@ -5,7 +5,9 @@ import "encoding/json"
 func (d *Document) Apply(ops []Op) error {
 	d.mu.Lock()
 	defer d.mu.Unlock()
-	// no closed check — nil raw path
+	if d.closed {
+		return ErrClosed
+	}
 	cp := CloneOps(ops)
 	out, err := ApplyAll(d.raw, cp)
 	if err != nil {
