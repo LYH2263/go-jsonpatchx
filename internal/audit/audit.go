@@ -56,10 +56,18 @@ func (l *Logger) Rotate(newPath string) error {
 	defer l.mu.Unlock()
 	f, err := os.OpenFile(newPath, os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o644)
 	if err != nil {
+		// Keep the current handle so logging continues on the old path.
 		return err
 	}
-	// leak old handle
+	// Swap in the new handle only after it is open, then close the previous
+	// one so the rotated path is no longer held by this process and can be
+	// deleted/reclaimed. Returning closeErr lets the caller know the old
+	// file may not have fully released even though the new one is live.
+	var closeErr error
+	if l.f != nil {
+		closeErr = l.f.Close()
+	}
 	l.f = f
 	l.path = newPath
-	return nil
+	return closeErr
 }
